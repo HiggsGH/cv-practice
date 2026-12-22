@@ -2,6 +2,15 @@ from abc import ABC, abstractmethod
 
 import cv2
 import numpy as np
+import torch
+from PIL import Image
+from torch import nn
+from torchvision.models import (
+    ResNet18_Weights,
+    SqueezeNet1_1_Weights,
+    resnet18,
+    squeezenet1_1,
+)
 
 
 class FeatureExtractor(ABC):
@@ -56,16 +65,11 @@ class CnnExtractorBase(FeatureExtractor):
         """Возвращает свёрточную часть сети и преобразование входа."""
 
     def __init__(self):
-        import torch
-
         self.network, self.preprocess = self.build()
         self.network.eval()
         torch.set_num_threads(min(4, torch.get_num_threads()))
 
     def detect_and_compute(self, image):
-        import torch
-        from PIL import Image
-
         rgb = Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
         batch = self.preprocess(rgb).unsqueeze(0)
         with torch.inference_mode():
@@ -76,9 +80,6 @@ class CnnExtractorBase(FeatureExtractor):
 
 class ResNet18Extractor(CnnExtractorBase):
     def build(self):
-        from torch import nn
-        from torchvision.models import ResNet18_Weights, resnet18
-
         weights = ResNet18_Weights.IMAGENET1K_V1
         model = resnet18(weights=weights)
         network = nn.Sequential(model.conv1, model.bn1, model.relu, model.maxpool,
@@ -88,8 +89,6 @@ class ResNet18Extractor(CnnExtractorBase):
 
 class SqueezeNetExtractor(CnnExtractorBase):
     def build(self):
-        from torchvision.models import SqueezeNet1_1_Weights, squeezenet1_1
-
         weights = SqueezeNet1_1_Weights.IMAGENET1K_V1
         return squeezenet1_1(weights=weights).features, weights.transforms()
 

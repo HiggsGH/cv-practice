@@ -1,14 +1,15 @@
 import argparse
 import csv
 import logging
-import os
 from pathlib import Path
 
 from threadpoolctl import threadpool_limits
 
+from settings import DEFAULT_MODEL
 from bow import BagOfWords
 from data import LandmarksDataLoader, read_image
 from features import EXTRACTORS
+from visualization import visualize_image_with_histogram
 
 
 def run_train(args):
@@ -39,8 +40,6 @@ def run_test(args):
 
 
 def run_predict(args):
-    from visualization import visualize_image_with_histogram
-
     model = BagOfWords.load_model(args.model)
     image = read_image(args.image)
     label, histogram = model.predict(image)
@@ -49,16 +48,13 @@ def run_predict(args):
 
 
 def main():
-    cache = Path(__file__).resolve().parents[1] / ".cache"
-    os.environ.setdefault("TORCH_HOME", str(cache / "torch"))
-    os.environ.setdefault("MPLCONFIGDIR", str(cache / "matplotlib"))
     parser = argparse.ArgumentParser(description="Классификация достопримечательностей по BoW")
     modes = parser.add_subparsers(dest="mode", required=True)
     train = modes.add_parser("train", help="обучить словарь и классификатор")
     test = modes.add_parser("test", help="оценить точность на тестовых фото")
     predict = modes.add_parser("predict", help="классифицировать одно фото")
     for mode in (train, test, predict):
-        mode.add_argument("--model", type=Path, default=Path("artifacts/model.joblib"))
+        mode.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     for mode in (train, test):
         mode.add_argument("--data", type=Path, required=True, help="папка с trainval и test")
     train.add_argument("--method", choices=EXTRACTORS, default="sift")
